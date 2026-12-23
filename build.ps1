@@ -1,4 +1,4 @@
-param([string]$PackageRoot = $PSScriptRoot)
+﻿param([string]$PackageRoot = $PSScriptRoot)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $PackageRoot).Path
 $source = Join-Path $PSScriptRoot 'PhotoKit.cs'
@@ -7,7 +7,7 @@ if (!(Test-Path -LiteralPath $compiler)) { throw "Missing .NET Framework compile
 if (!(Test-Path -LiteralPath $source)) { throw "Missing launcher source: $source" }
 
 $rows = @(Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object {
-    $_.FullName -notmatch '\\(\.git|bin|obj)\\' -and
+    $_.FullName -notmatch '\\(\.git|obj)\\' -and
     ($_.FullName.Substring($root.Length + 1) -match '^components\\(bossarena|me3|crittercam)\\' -or
      $_.FullName.Substring($root.Length + 1) -match '^runtimes\\[^\\]+\.exe$')
 } | Sort-Object FullName | ForEach-Object {
@@ -22,7 +22,7 @@ $output = Join-Path $root '启动工具包.exe'
 $outputTemp = Join-Path $root ('launcher-' + [Guid]::NewGuid().ToString('N') + '.exe')
 [IO.File]::WriteAllLines($manifestTemp, [string[]]$rows, (New-Object Text.UTF8Encoding($false)))
 try {
-    & $compiler /nologo /target:winexe /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll "/resource:$manifestTemp,required.sha256" "/out:$outputTemp" $source
+    & $compiler /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll "/resource:$manifestTemp,required.sha256" "/out:$outputTemp" $source
     if ($LASTEXITCODE -ne 0) { throw 'Launcher compilation failed.' }
     if (Test-Path -LiteralPath $output) {
         [IO.File]::Replace($outputTemp, $output, $output + '.rollback')
